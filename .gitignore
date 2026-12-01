@@ -1,0 +1,6 @@
+.deploy-state.json
+.fixtures-state.json
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
