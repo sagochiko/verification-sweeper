@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="Helvetica, Arial, sans-serif">
   <rect width="1200" height="760" fill="#ffffff"/>
   <text x="40" y="48" font-size="26" font-weight="700" fill="#16191f">Verification Sweeper, five layers of control</text>
-  <text x="40" y="76" font-size="15" fill="#545b64">Each layer holds even if every layer above it has been fooled.</text>
+  <text x="40" y="76" font-size="15" fill="#545b64">No layer relies on the ones above it. Layers 1 and 3 assume only trusted principals may call InvokeHarness.</text>
 
   <!-- Operator / client -->
   <rect x="40" y="120" width="230" height="250" rx="12" fill="#f2f8fd" stroke="#0972d3" stroke-width="2"/>
@@ -47,8 +47,8 @@
   <text x="1065" y="176" font-size="12.5" fill="#16191f" text-anchor="middle">list_candidates</text>
   <text x="1065" y="196" font-size="12.5" fill="#16191f" text-anchor="middle">plan_deletion</text>
   <text x="1065" y="216" font-size="12.5" fill="#16191f" text-anchor="middle">execute_plan</text>
-  <text x="1065" y="246" font-size="12" fill="#545b64" text-anchor="middle">code re-checks tags,</text>
-  <text x="1065" y="264" font-size="12" fill="#545b64" text-anchor="middle">names, item count,</text>
+  <text x="1065" y="246" font-size="12" fill="#545b64" text-anchor="middle">at execution re-checks</text>
+  <text x="1065" y="264" font-size="12" fill="#545b64" text-anchor="middle">names (any case), tags,</text>
   <text x="1065" y="282" font-size="12" fill="#545b64" text-anchor="middle">approval record and</text>
   <text x="1065" y="300" font-size="12" fill="#545b64" text-anchor="middle">plan hash</text>
 
@@ -69,9 +69,9 @@
   <!-- bottom row: data + IAM -->
   <rect x="40" y="440" width="300" height="140" rx="12" fill="#fffbeb" stroke="#e07941" stroke-width="2"/>
   <text x="190" y="470" font-size="16" font-weight="700" fill="#16191f" text-anchor="middle">DynamoDB vsweep-approvals</text>
-  <text x="190" y="498" font-size="13" fill="#16191f" text-anchor="middle">written only by the client</text>
-  <text x="190" y="518" font-size="13" fill="#16191f" text-anchor="middle">tool role: GetItem only,</text>
-  <text x="190" y="538" font-size="13" fill="#16191f" text-anchor="middle">explicit Deny on every write</text>
+  <text x="190" y="498" font-size="13" fill="#16191f" text-anchor="middle">written by the operator's client</text>
+  <text x="190" y="518" font-size="13" fill="#16191f" text-anchor="middle">tool role: GetItem only, Deny writes</text>
+  <text x="190" y="538" font-size="13" fill="#16191f" text-anchor="middle">harness role: no DynamoDB access</text>
 
   <rect x="380" y="440" width="260" height="140" rx="12" fill="#f4f4f4" stroke="#545b64" stroke-width="2"/>
   <text x="510" y="470" font-size="16" font-weight="700" fill="#16191f" text-anchor="middle">DynamoDB vsweep-plans</text>
@@ -84,7 +84,7 @@
   <text x="925" y="492" font-size="16" font-weight="700" fill="#16191f" text-anchor="middle">IAM role of the tools Lambda</text>
   <text x="710" y="522" font-size="13" fill="#16191f">Allow Delete* on vsweep-* only if aws:ResourceTag/Purpose = verification</text>
   <text x="710" y="544" font-size="13" fill="#16191f">Deny Delete* if Purpose is anything else or missing</text>
-  <text x="710" y="566" font-size="13" fill="#16191f">Deny Delete* on *tfstate*, *prod*, and the sweeper's own tables</text>
+  <text x="710" y="566" font-size="13" fill="#16191f">Deny Delete* on *tfstate*, *prod* (case-sensitive) and own tables</text>
   <text x="710" y="588" font-size="13" fill="#16191f">Deny every TagResource / UntagResource</text>
   <text x="710" y="610" font-size="13" fill="#16191f">Deny writes to vsweep-approvals</text>
 
@@ -93,7 +93,7 @@
   <text x="165" y="410" font-size="11" fill="#b45309">PutItem APPROVED</text>
   <line x1="1020" y1="370" x2="620" y2="436" stroke="#545b64" stroke-width="2" marker-end="url(#a)"/>
   <line x1="1040" y1="370" x2="320" y2="436" stroke="#545b64" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#a)"/>
-  <text x="430" y="430" font-size="11" fill="#545b64">GetItem (read only)</text>
+  <text x="660" y="386" font-size="11" fill="#545b64">approvals: GetItem (read only)</text>
   <line x1="1100" y1="370" x2="1100" y2="436" stroke="#0f766e" stroke-width="2" marker-end="url(#a)"/>
 
   <!-- target resources -->

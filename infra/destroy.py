@@ -78,6 +78,13 @@ def main():
         logs.delete_log_group(logGroupName=f"/aws/lambda/{TOOLS_FUNCTION}")
     except logs.exceptions.ResourceNotFoundException:
         pass
+    # Runtime log groups the harness created: /aws/bedrock-agentcore/runtimes/harness_<harness name>-<id>-<endpoint>
+    prefix = f"/aws/bedrock-agentcore/runtimes/harness_{HARNESS_NAME}-"
+    for page in logs.get_paginator("describe_log_groups").paginate(logGroupNamePrefix=prefix):
+        for g in page["logGroups"]:
+            if PREFIX in g["logGroupName"]:
+                logs.delete_log_group(logGroupName=g["logGroupName"])
+                log(f"log group {g['logGroupName']} deleted")
     for t in (PLANS_TABLE, APPROVALS_TABLE):
         try:
             ddb.delete_table(TableName=t)

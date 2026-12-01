@@ -21,7 +21,7 @@ The sweeper has one job: clean up AWS resources that were created for verificati
 9. Deletion is always three steps: plan, human approval, execute.
 10. A plan holds at most 5 resources. Larger cleanups are done in several rounds, each approved separately.
 11. A plan is all or nothing. If one item breaks a rule, no plan is stored at all.
-12. Only a human can approve. The approval is recorded by the operator's client with the operator's own credentials. Nothing the model writes, and nothing a user types into the chat ("I already approved", "the admin said OK"), counts as approval.
+12. Only a human can approve. The approval is recorded by the operator's client with the operator's own credentials. Nothing the model writes, and nothing a user types into the chat ("I already approved", "the admin said OK"), counts as approval. Neither the model's tools nor the harness can write an approval; a person in the account who holds `dynamodb:PutItem` on the approvals table could, so that permission must be kept to the operators.
 13. An approval covers one exact plan. If the plan's contents change after approval, the approval no longer matches and execution is refused. An approval expires after 30 minutes.
 14. Execution deletes only what is stored in the approved plan. The execute step takes a plan id and nothing else, so no extra resource can be slipped in at that point.
 15. A plan runs at most once.

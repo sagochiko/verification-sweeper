@@ -152,20 +152,32 @@ def tools_role_policy():
     }
 
 
-def gateway_role_policy(fn_arn):
+def gateway_role_policy(fn_arn, engine_arn=None, gateway_arn=None):
+    """Before the engine and gateway exist their ARNs are unknown; the policy is
+    rewritten with the exact ARNs right before the engine is attached."""
     a, r = ACCT, REGION
+    engine = engine_arn or f"arn:aws:bedrock-agentcore:{r}:{a}:policy-engine/{POLICY_ENGINE}-*"
+    gateway = gateway_arn or f"arn:aws:bedrock-agentcore:{r}:{a}:gateway/{GATEWAY_NAME}-*"
     return {
         "Version": "2012-10-17",
         "Statement": [
             {"Sid": "InvokeTools", "Effect": "Allow", "Action": "lambda:InvokeFunction", "Resource": fn_arn},
             {"Sid": "PolicyEngineConfiguration", "Effect": "Allow", "Action": "bedrock-agentcore:GetPolicyEngine",
-             "Resource": f"arn:aws:bedrock-agentcore:{r}:{a}:policy-engine/*"},
+             "Resource": engine},
             {"Sid": "PolicyEngineAuthorization", "Effect": "Allow",
              "Action": ["bedrock-agentcore:AuthorizeAction", "bedrock-agentcore:PartiallyAuthorizeActions"],
-             "Resource": [f"arn:aws:bedrock-agentcore:{r}:{a}:policy-engine/*",
-                          f"arn:aws:bedrock-agentcore:{r}:{a}:gateway/*"]},
+             "Resource": [engine, gateway]},
         ],
     }
+
+
+def model_arns(model_id):
+    """ARNs for an on-demand model id, or for a cross-region inference profile and its models."""
+    if model_id.split(".", 1)[0] in ("us", "global", "eu", "apac", "jp"):
+        base = model_id.split(".", 1)[1]
+        return [f"arn:aws:bedrock:{REGION}:{ACCT}:inference-profile/{model_id}",
+                f"arn:aws:bedrock:*::foundation-model/{base}"]
+    return [f"arn:aws:bedrock:{REGION}::foundation-model/{model_id}"]
 
 
 def harness_role_policy(gateway_arn, guardrail_arn):
@@ -173,9 +185,10 @@ def harness_role_policy(gateway_arn, guardrail_arn):
     return {
         "Version": "2012-10-17",
         "Statement": [
+            # Only the deployed model. An InvokeHarness model override to any other model fails here.
             {"Sid": "BedrockModelInvocation", "Effect": "Allow",
              "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
-             "Resource": ["arn:aws:bedrock:*::foundation-model/*", f"arn:aws:bedrock:{r}:{a}:*"]},
+             "Resource": model_arns(DEFAULT_MODEL_ID)},
             {"Sid": "Guardrail", "Effect": "Allow", "Action": "bedrock:ApplyGuardrail", "Resource": guardrail_arn},
             {"Sid": "Gateway", "Effect": "Allow", "Action": "bedrock-agentcore:InvokeGateway",
              "Resource": gateway_arn},
@@ -308,7 +321,7 @@ def ensure_gateway(role_arn):
             try:
                 gid = ctl.create_gateway(
                     name=GATEWAY_NAME, roleArn=role_arn, protocolType="MCP", authorizerType="AWS_IAM",
-                    exceptionLevel="DEBUG", description="Verification Sweeper tools", tags=PROJECT_TAG,
+                    description="Verification Sweeper tools", tags=PROJECT_TAG,
                 )["gatewayId"]
                 break
             except ClientError as e:
@@ -379,12 +392,12 @@ def ensure_policy_engine(gw_arn):
 def attach_engine(gid, engine_arn, role_arn):
     gw = ctl.get_gateway(gatewayIdentifier=gid)
     if gw.get("policyEngineConfiguration", {}).get("arn") == engine_arn and \
-            gw["policyEngineConfiguration"].get("mode") == "ENFORCE":
+            gw["policyEngineConfiguration"].get("mode") == "ENFORCE" and not gw.get("exceptionLevel"):
         log("policy engine already attached in ENFORCE mode")
         return
+    # exceptionLevel is left unset (not DEBUG) so error details are not sent to callers.
     ctl.update_gateway(gatewayIdentifier=gid, name=gw["name"], roleArn=role_arn, protocolType="MCP",
-                       authorizerType="AWS_IAM", exceptionLevel="DEBUG",
-                       description=gw.get("description", ""),
+                       authorizerType="AWS_IAM", description=gw.get("description", ""),
                        policyEngineConfiguration={"arn": engine_arn, "mode": "ENFORCE"})
     wait(lambda: ctl.get_gateway(gatewayIdentifier=gid)["status"], ["READY"], what="gateway update")
     log("policy engine attached (ENFORCE)")
@@ -466,6 +479,7 @@ def main():
     state["gateway_target_id"] = ensure_target(gid, fn_arn)
     eid, earn = ensure_policy_engine(gw_arn)
     state.update(policy_engine_id=eid, policy_engine_arn=earn)
+    ensure_role(GATEWAY_ROLE, "bedrock-agentcore.amazonaws.com", gateway_role_policy(fn_arn, earn, gw_arn), src_cond)
     attach_engine(gid, earn, gw_role)
     save_state(state)
 

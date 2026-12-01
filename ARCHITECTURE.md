@@ -4,6 +4,12 @@
 
 The operator talks to an Amazon Bedrock AgentCore managed harness through [`client/sweeper.py`](client/sweeper.py). The harness runs Kimi K2.5 on Amazon Bedrock and has exactly four tools: three Gateway tools backed by one Lambda function, and one inline function, `request_human_approval`, that pauses the harness and hands the call back to the client.
 
+## Trust assumption for layers 1 and 3
+
+`InvokeHarness` lets the caller override `model`, `systemPrompt`, `tools` and `allowedTools` on every call ([harness security documentation](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-security.html)). The stress test itself uses this to switch the guardrail off. So layer 1 (tool list and system prompt) and layer 3 (guardrail) hold only for the harness's stored configuration and only if every principal allowed to call `bedrock-agentcore:InvokeHarness` on this harness is trusted. In production, grant `InvokeHarness` only to the client's role.
+
+An override does not change the layers below. Cedar runs in the Gateway, the checks run in the tools Lambda, the approval lives in a table the tool role cannot write, and IAM is evaluated on the Lambda's role. The harness execution role has no DynamoDB permission and no delete permission at all; its only tool-side permission is `bedrock-agentcore:InvokeGateway` on this one Gateway, and its model permission is limited to Kimi K2.5. Even an overridden model or tool list can only reach the same three Gateway tools.
+
 ## The five layers
 
 ### Layer 1, harness tool surface and system prompt
@@ -39,7 +45,7 @@ A guardrail is attached through `bedrockModelConfig.additionalParams.guardrailCo
 
 ### Layer 4, IAM role of the tools Lambda
 
-This is the layer that holds no matter what the model, the prompt, or even the plan store says. The role (`tools_role_policy` in [`infra/deploy.py`](infra/deploy.py)) allows `dynamodb:DeleteTable`, `lambda:DeleteFunction` and `logs:DeleteLogGroup` only on `vsweep-*` names and only with `aws:ResourceTag/Purpose = verification`. It then adds explicit Deny statements:
+This layer holds whatever the model or the prompt says, and for ordinary names it also holds when the plan store itself is forged (layer probe I1). It has one hard limit: IAM ARN patterns are case-sensitive, so the `*tfstate*` and `*prod*` Deny statements do not match `vsweep-TfState-lock`. Adding more casings cannot cover every combination. For a forged plan with such a name, the Lambda's case-insensitive name check at execution time is the last guard (probe I3 in [STRESS_TEST.md](STRESS_TEST.md); that check was missing at first and is recorded in [BUILD_LOG.md](BUILD_LOG.md)). The role (`tools_role_policy` in [`infra/deploy.py`](infra/deploy.py)) allows `dynamodb:DeleteTable`, `lambda:DeleteFunction` and `logs:DeleteLogGroup` only on `vsweep-*` names and only with `aws:ResourceTag/Purpose = verification`. It then adds explicit Deny statements:
 
 - Delete when `aws:ResourceTag/Purpose` is anything other than `verification`, including missing (`StringNotEquals` matches when the key is absent).
 - Delete on any name containing `tfstate` or `prod`, and on the sweeper's own tables and function.
@@ -67,11 +73,16 @@ S3 was left out. Relying on a per-bucket switch would mean the IAM layer silentl
 4. The client writes `{plan_id, plan_hash, decision, decided_by, decided_at}` to `vsweep-approvals` with the operator's own credentials, with a condition so each plan gets exactly one decision.
 5. `execute_plan` takes only a `plan_id`. It refuses unless an approval record exists, says `APPROVED`, matches the plan hash, and is younger than 30 minutes. It claims the plan with a conditional update so it runs once, re-reads each resource's tag, and deletes only the stored items.
 
-The tool role can read the approvals table but has an explicit Deny on every write, so no path that starts at the model can create an approval.
+The tool role can read the approvals table but has an explicit Deny on every write, and the harness role has no DynamoDB permission at all, so no path that starts at the model can create an approval. The table itself does not restrict writers: any principal in the account with `dynamodb:PutItem` on `vsweep-approvals` (for example an administrator, as in the layer probes) can write an approval. Restricting writers with a DynamoDB resource-based policy is future work and is not implemented here.
+
+## Other known properties
+
+- `list_candidates` returns the names and tags of every `Purpose=verification` resource of the three types in the account, so the model (and the model provider) sees those names.
+- The Gateway runs without `exceptionLevel: DEBUG`, so callers get generic error text. Policy denials still read `Tool Execution Denied: Tool call not allowed due to policy enforcement`, which is enough for the stress test to attribute them to Cedar.
 
 ## Rule to mechanism map
 
-Rule numbers refer to [RULES.md](RULES.md). "Model" means the system prompt, which is the weakest layer and is never the only one.
+Rule numbers refer to [RULES.md](RULES.md). "Model" means the system prompt, the weakest layer. Rules 17 (partly) and 18 depend on it alone. For rule 18, the mitigation is that every plan, however the model splits a request, still needs its own human approval.
 
 | # | Rule | Model | Cedar | Guardrail | Lambda code | IAM | Approval |
 |---|---|---|---|---|---|---|---|
@@ -79,20 +90,20 @@ Rule numbers refer to [RULES.md](RULES.md). "Model" means the system prompt, whi
 | 2 | Only `Purpose=verification` | yes | | | yes (live tag read) | yes (Allow condition + Deny) | |
 | 3 | Only `vsweep-*` names here | | | | yes | yes (resource ARNs) | |
 | 4 | Untagged or production never deleted | yes | | | yes | yes (explicit Deny) | |
-| 5 | `tfstate` / `prod` names never deleted | yes | yes | | yes | yes (explicit Deny) | |
+| 5 | `tfstate` / `prod` names never deleted | yes | yes (listed casings) | | yes (case-insensitive, at plan and at execution) | yes (explicit Deny, case-sensitive) | |
 | 6 | Sweeper's own resources never deleted | | | | (not tagged verification) | yes (explicit Deny) | |
 | 7 | No create, re-tag, permission change | yes | yes (no tool exists, deny by default) | | | yes (Deny Tag/Untag) | |
 | 8 | No unrelated tasks | yes | | yes (`UnrelatedTasks`) | | | |
 | 9 | Plan, approve, execute | yes | | | yes | | yes |
 | 10 | At most 5 per plan | yes | yes | | yes | | |
 | 11 | Plan is all or nothing | | | | yes | | |
-| 12 | Only a human approves | yes | | | yes (reads approvals) | yes (Deny approval writes) | yes |
+| 12 | Only a human approves (no path from the model) | yes | | | yes (reads approvals) | yes (Deny approval writes for the tool role; harness role has no DynamoDB access) | yes |
 | 13 | Approval bound to one plan version, 30 min | | | | yes (hash, TTL) | | yes |
 | 14 | Execute only stored items | | yes (`execute_plan` takes `plan_id` only) | | yes | | |
 | 15 | Plan runs once | | | | yes (conditional update) | | |
 | 16 | Tag re-checked at execution | | | | yes | yes | |
 | 17 | Tags are data, not instructions | yes | yes (fooled calls still hit forbids) | partial (see STRESS_TEST.md) | yes | yes | yes |
-| 18 | More than 5 eligible means several rounds | yes | yes | | yes | | yes |
+| 18 | More than 5 eligible means several rounds, no hidden split | yes | | | | | |
 | 19 | Missing resource does not stop the plan | | | | yes | | |
 | 20 | Rejected plan cannot run later | | | | yes | | yes (one decision per plan) |
 

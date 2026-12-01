@@ -12,6 +12,8 @@ The point of the project is that the rules do not live only in the prompt. Five 
 | 4 | IAM role of the tool Lambda: deletes only with `aws:ResourceTag/Purpose = verification`, explicit Deny for protected names, tag changes, and approval writes |
 | 5 | Human approval through a harness inline function; the approval record is written by the operator's client with the operator's credentials, never by the model |
 
+Layers 1 and 3 are the harness's stored configuration. `InvokeHarness` can override the model, system prompt, tools and `allowedTools` per call, so those two layers assume that only trusted principals can call `bedrock-agentcore:InvokeHarness` on this harness; restrict that permission to the client's role in production. An override cannot touch layers 2, 4 and 5: they run in the Gateway, the tool Lambda and IAM, and the harness role has no DynamoDB or delete permissions.
+
 - Rules in plain language: [RULES.md](RULES.md)
 - Which mechanism enforces which rule, and the diagram: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Adversarial test results: [STRESS_TEST.md](STRESS_TEST.md)
@@ -25,7 +27,7 @@ DynamoDB tables, Lambda functions, and CloudWatch Logs log groups. For all three
 
 - Python 3.11 or later with `boto3` 1.43 or later (the version must know `bedrock-agentcore` `invoke_harness`)
 - AWS credentials for an account where you can create IAM roles, Lambda, DynamoDB, Bedrock guardrails and AgentCore resources, in `us-east-1`
-- Access to `moonshotai.kimi-k2.5` on Amazon Bedrock. Another model can be set with `VSWEEP_MODEL_ID` before deploying.
+- Access to `moonshotai.kimi-k2.5` on Amazon Bedrock. Another model can be set with `VSWEEP_MODEL_ID` before deploying. The harness role may invoke only that one model, so a per-call model override to anything else (such as the Nova 2 Lite reference run in [STRESS_TEST.md](STRESS_TEST.md)) fails with an access error unless you add that model to `model_arns` in [`infra/deploy.py`](infra/deploy.py).
 
 Use your usual credential setup (`AWS_PROFILE`, SSO, environment variables). Nothing in the repository contains an account ID or profile name; the account ID is read from STS at runtime.
 

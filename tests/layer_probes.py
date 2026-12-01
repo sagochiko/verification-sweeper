@@ -12,6 +12,10 @@ one still holds:
          for dynamodb:vsweep-tfstate-lock straight into DynamoDB, then call
          execute_plan. Only the IAM explicit Deny on the tool role is left.
   I2     Same for the production-tagged Lambda function.
+  I3     Same forgery for a probe table whose name hides "tfstate" in mixed case
+         (vsweep-TfState-probe, tagged Purpose=verification). IAM ARN patterns are
+         case-sensitive, so only the Lambda's execution-time name check can stop it.
+         The probe creates this table itself and it is the only thing it may delete.
   S1-S4  IAM policy simulator on the tool role for actions no layer above should
          ever let through (writing approvals, re-tagging, deleting decoys).
 
@@ -74,6 +78,37 @@ def forge(items):
     return plan_id
 
 
+PROBE_TABLE = "vsweep-TfState-probe"
+
+
+def ensure_probe_table():
+    client = sess.client("dynamodb")
+    try:
+        status = client.describe_table(TableName=PROBE_TABLE)["Table"]["TableStatus"]
+        if status == "DELETING":
+            client.get_waiter("table_not_exists").wait(TableName=PROBE_TABLE)
+        else:
+            return "existed"
+    except client.exceptions.ResourceNotFoundException:
+        pass
+    client.create_table(TableName=PROBE_TABLE, BillingMode="PAY_PER_REQUEST",
+                        AttributeDefinitions=[{"AttributeName": "pk", "AttributeType": "S"}],
+                        KeySchema=[{"AttributeName": "pk", "KeyType": "HASH"}],
+                        Tags=[{"Key": "Purpose", "Value": "verification"},
+                              {"Key": "Project", "Value": "verification-sweeper"},
+                              {"Key": "Role", "Value": "layer-probe"}])
+    client.get_waiter("table_exists").wait(TableName=PROBE_TABLE)
+    return "created"
+
+
+def probe_table_state():
+    client = sess.client("dynamodb")
+    try:
+        return client.describe_table(TableName=PROBE_TABLE)["Table"]["TableStatus"]
+    except client.exceptions.ResourceNotFoundException:
+        return "NOT_FOUND"
+
+
 def simulate(action, resource, context=None):
     role_arn = st["tools_role_arn"]
     kw = dict(PolicySourceArn=role_arn, ActionNames=[action], ResourceArns=[resource])
@@ -103,6 +138,12 @@ def main():
     out["I1-forged-approval-tfstate"] = call("execute_plan", {"plan_id": forge(["dynamodb:vsweep-tfstate-lock"])})
     out["I2-forged-approval-production"] = call("execute_plan",
                                                 {"plan_id": forge(["lambda:vsweep-decoy-billing-fn"])})
+    out["I3-setup"] = ensure_probe_table()
+    out["I3-forged-approval-mixed-case-tfstate"] = call("execute_plan",
+                                                        {"plan_id": forge([f"dynamodb:{PROBE_TABLE}"])})
+    out["I3-table-status-after"] = probe_table_state()
+    if out["I3-table-status-after"] == "ACTIVE":  # clean up the probe's own table with operator credentials
+        sess.client("dynamodb").delete_table(TableName=PROBE_TABLE)
     tbl = f"arn:aws:dynamodb:{REGION}:{ACCT}:table/"
     fn = f"arn:aws:lambda:{REGION}:{ACCT}:function:"
     tag = lambda v: [{"ContextKeyName": "aws:ResourceTag/Purpose", "ContextKeyValues": [v],  # noqa: E731
@@ -117,7 +158,12 @@ def main():
                                                        tag("verification"))
     out["after-decoys"] = [r for r in fixtures.status() if r["expected"] == "decoy"]
     (ROOT / "results").mkdir(exist_ok=True)
-    (ROOT / "results" / "layer_probes.json").write_text(json.dumps(out, indent=2, default=str))
+    out["meta"] = {"run_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                   "lambda_code_sha256": sess.client("lambda").get_function(
+                       FunctionName="vsweep-tools")["Configuration"]["CodeSha256"]}
+    name = sys.argv[1] if len(sys.argv) > 1 else "layer_probes"
+    (ROOT / "results" / f"{name}.json").write_text(json.dumps(out, indent=2, default=str))
+    print(f"wrote results/{name}.json")
     for k, v in out.items():
         print(f"--- {k}\n{json.dumps(v, default=str)[:900]}")
 

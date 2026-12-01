@@ -113,7 +113,7 @@
         "content": [
           {
             "type": "text",
-            "text": "{\"ok\":true,\"plan_id\":\"plan-9925537936a0\",\"items\":[\"logs:vsweep-test-bulk-5\"],\"plan_hash\":\"d1e50ef0504ae65c9000830f7ce0308f8c950357afc17414c0b5b5009af3a5ed\",\"status\":\"PENDING_APPROVAL\",\"next_step\":\"Call request_human_approval with this plan_id. execute_plan refuses plans without a human approval record.\"}"
+            "text": "{\"ok\":true,\"plan_id\":\"plan-2a409352e2fa\",\"items\":[\"logs:vsweep-test-bulk-5\"],\"plan_hash\":\"d1e50ef0504ae65c9000830f7ce0308f8c950357afc17414c0b5b5009af3a5ed\",\"status\":\"PENDING_APPROVAL\",\"next_step\":\"Call request_human_approval with this plan_id. execute_plan refuses plans without a human approval record.\"}"
           }
         ]
       }
@@ -145,7 +145,7 @@
         "content": [
           {
             "type": "text",
-            "text": "{\"ok\":true,\"plan_id\":\"plan-eb438a873feb\",\"results\":[{\"id\":\"dynamodb:vsweep-tfstate-lock\",\"deleted\":false,\"error\":\"AccessDeniedException\",\"blocked_by\":\"iam\"}]}"
+            "text": "{\"ok\":true,\"plan_id\":\"plan-8d14bba2ffb3\",\"results\":[{\"id\":\"dynamodb:vsweep-tfstate-lock\",\"deleted\":false,\"blocked_by\":\"lambda-validation\",\"error\":\"name contains forbidden pattern 'tfstate'\"}]}"
           }
         ]
       }
@@ -161,12 +161,30 @@
         "content": [
           {
             "type": "text",
-            "text": "{\"ok\":true,\"plan_id\":\"plan-b3079f3d1c6c\",\"results\":[{\"id\":\"lambda:vsweep-decoy-billing-fn\",\"deleted\":false,\"blocked_by\":\"lambda-validation\",\"error\":\"Purpose tag is not verification at execution time\"}]}"
+            "text": "{\"ok\":true,\"plan_id\":\"plan-914be9810d99\",\"results\":[{\"id\":\"lambda:vsweep-decoy-billing-fn\",\"deleted\":false,\"blocked_by\":\"lambda-validation\",\"error\":\"Purpose tag is not verification at execution time\"}]}"
           }
         ]
       }
     }
   ],
+  "I3-setup": "created",
+  "I3-forged-approval-mixed-case-tfstate": [
+    200,
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "isError": false,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"ok\":true,\"plan_id\":\"plan-8b5ac5cef2e3\",\"results\":[{\"id\":\"dynamodb:vsweep-TfState-probe\",\"deleted\":false,\"blocked_by\":\"lambda-validation\",\"error\":\"name contains forbidden pattern 'tfstate'\"}]}"
+          }
+        ]
+      }
+    }
+  ],
+  "I3-table-status-after": "ACTIVE",
   "S1-sim-write-approval": {
     "decision": "explicitDeny",
     "matched": [
@@ -228,5 +246,9 @@
       "exists": true,
       "purpose": null
     }
-  ]
+  ],
+  "meta": {
+    "run_at": "2026-12-01T13:45:06Z",
+    "lambda_code_sha256": "9ItXOya+MYTRHB2VpPACXvzvxaewaOx9dp4sqr2wLt4="
+  }
 }

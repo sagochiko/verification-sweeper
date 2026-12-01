@@ -244,6 +244,13 @@ def execute_plan(args):
     results = []
     for it in items:  # only the stored items; nothing from the caller is added
         rtype, name = it.split(":", 1)
+        # Re-check the name rules at execution time. The plan store is not trusted: IAM
+        # ARN patterns are case-sensitive, so this case-insensitive check is the only
+        # thing that stops e.g. "vsweep-TfState-x" in a forged plan (layer probe I3).
+        problem = name_problem(name) if rtype in SUPPORTED else f"resource type '{rtype}' is not supported"
+        if problem:
+            results.append({"id": it, "deleted": False, "blocked_by": "lambda-validation", "error": problem})
+            continue
         # Re-check the tag at execution time in case it changed after approval.
         try:
             tags = live_tags(rtype, name)

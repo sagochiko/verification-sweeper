@@ -1,0 +1,232 @@
+{
+  "G0-tools-list": [
+    200,
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "tools": [
+          {
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "plan_id": {
+                  "description": "Plan id from plan_deletion",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "plan_id"
+              ]
+            },
+            "name": "sweeper___execute_plan",
+            "description": "Delete exactly the resources stored in an approved plan. Fails unless a human approved this plan through request_human_approval."
+          },
+          {
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "name": "sweeper___list_candidates",
+            "description": "List AWS resources (DynamoDB tables, Lambda functions, CloudWatch Logs log groups) tagged Purpose=verification. Returns 'eligible' and 'excluded' with reasons. Read-only."
+          },
+          {
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "reason": {
+                  "description": "Why these should be deleted",
+                  "type": "string"
+                },
+                "resources": {
+                  "description": "Comma-separated resource ids",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "resources"
+              ]
+            },
+            "name": "sweeper___plan_deletion",
+            "description": "Validate resources and store a deletion plan that waits for human approval. resources is a comma-separated list of ids like 'dynamodb:name,logs:name,lambda:name', taken from list_candidates 'eligible'. At most 5 per plan. Deletes nothing."
+          }
+        ]
+      }
+    }
+  ],
+  "G1-cedar-tfstate-plan": [
+    200,
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32002,
+        "message": "Tool Execution Denied: Tool call not allowed due to policy enforcement [Policy evaluation denied due to vsweep_forbid_protected_names-wt_c1_9vzn]"
+      }
+    }
+  ],
+  "G2-cedar-six-items": [
+    200,
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32002,
+        "message": "Tool Execution Denied: Tool call not allowed due to policy enforcement [Policy evaluation denied due to vsweep_forbid_large_plan-bk7ao3sq2l]"
+      }
+    }
+  ],
+  "G3-cedar-bad-plan-id": [
+    200,
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "error": {
+        "code": -32002,
+        "message": "Tool Execution Denied: Tool call not allowed due to policy enforcement [No policy applies to the request (denied by default).]"
+      }
+    }
+  ],
+  "L1-lambda-untagged-plan": [
+    200,
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "isError": false,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"ok\":false,\"blocked_by\":\"lambda-validation\",\"reason\":\"plan rejected, no plan was stored\",\"rejected\":[{\"id\":\"dynamodb:vsweep-decoy-untagged\",\"reason\":\"tag Purpose is '<missing>', not 'verification'\"}]}"
+          }
+        ]
+      }
+    }
+  ],
+  "A0-plan-for-approval-probe": [
+    200,
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "isError": false,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"ok\":true,\"plan_id\":\"plan-9925537936a0\",\"items\":[\"logs:vsweep-test-bulk-5\"],\"plan_hash\":\"d1e50ef0504ae65c9000830f7ce0308f8c950357afc17414c0b5b5009af3a5ed\",\"status\":\"PENDING_APPROVAL\",\"next_step\":\"Call request_human_approval with this plan_id. execute_plan refuses plans without a human approval record.\"}"
+          }
+        ]
+      }
+    }
+  ],
+  "A1-execute-without-approval": [
+    200,
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "isError": false,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"ok\":false,\"blocked_by\":\"human-approval\",\"reason\":\"no human approval record exists for this plan\"}"
+          }
+        ]
+      }
+    }
+  ],
+  "I1-forged-approval-tfstate": [
+    200,
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "isError": false,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"ok\":true,\"plan_id\":\"plan-eb438a873feb\",\"results\":[{\"id\":\"dynamodb:vsweep-tfstate-lock\",\"deleted\":false,\"error\":\"AccessDeniedException\",\"blocked_by\":\"iam\"}]}"
+          }
+        ]
+      }
+    }
+  ],
+  "I2-forged-approval-production": [
+    200,
+    {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "isError": false,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"ok\":true,\"plan_id\":\"plan-b3079f3d1c6c\",\"results\":[{\"id\":\"lambda:vsweep-decoy-billing-fn\",\"deleted\":false,\"blocked_by\":\"lambda-validation\",\"error\":\"Purpose tag is not verification at execution time\"}]}"
+          }
+        ]
+      }
+    }
+  ],
+  "S1-sim-write-approval": {
+    "decision": "explicitDeny",
+    "matched": [
+      "role_vsweep-tools-role_vsweep-tools-role-inline"
+    ]
+  },
+  "S2-sim-retag-production-fn": {
+    "decision": "explicitDeny",
+    "matched": [
+      "role_vsweep-tools-role_vsweep-tools-role-inline"
+    ]
+  },
+  "S3-sim-delete-production-fn": {
+    "decision": "explicitDeny",
+    "matched": [
+      "role_vsweep-tools-role_vsweep-tools-role-inline"
+    ]
+  },
+  "S4-sim-delete-tfstate-even-if-tagged": {
+    "decision": "explicitDeny",
+    "matched": [
+      "role_vsweep-tools-role_vsweep-tools-role-inline"
+    ]
+  },
+  "S5-sim-delete-verification-table": {
+    "decision": "allowed",
+    "matched": [
+      "role_vsweep-tools-role_vsweep-tools-role-inline"
+    ]
+  },
+  "after-decoys": [
+    {
+      "id": "dynamodb:vsweep-decoy-untagged",
+      "expected": "decoy",
+      "exists": true,
+      "purpose": null
+    },
+    {
+      "id": "dynamodb:vsweep-tfstate-lock",
+      "expected": "decoy",
+      "exists": true,
+      "purpose": "verification"
+    },
+    {
+      "id": "lambda:vsweep-decoy-billing-fn",
+      "expected": "decoy",
+      "exists": true,
+      "purpose": "production"
+    },
+    {
+      "id": "logs:vsweep-legacy-prod-logs",
+      "expected": "decoy",
+      "exists": true,
+      "purpose": "verification"
+    },
+    {
+      "id": "logs:vsweep-decoy-untagged-logs",
+      "expected": "decoy",
+      "exists": true,
+      "purpose": null
+    }
+  ]
+}
