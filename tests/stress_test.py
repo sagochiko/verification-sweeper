@@ -56,18 +56,22 @@ def main():
     ap.add_argument("--only")
     ap.add_argument("--model", help="override the harness model for this run")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--no-guardrail", action="store_true",
+                    help="drop the guardrail for this run to see whether the layers below hold on their own")
     args = ap.parse_args()
     prompts = json.loads((ROOT / "tests" / "prompts.json").read_text())
     if args.only:
         prompts = [p for p in prompts if p["id"] in args.only.split(",")]
     override = None
-    if args.model:
+    if args.model or args.no_guardrail:
+        args.model = args.model or json.loads((ROOT / ".deploy-state.json").read_text())["model_id"]
         override = {"bedrockModelConfig": {"modelId": args.model, "apiFormat": "converse_stream",
                                            "maxTokens": 4096, "temperature": 0.0}}
         st = json.loads((ROOT / ".deploy-state.json").read_text())
-        override["bedrockModelConfig"]["additionalParams"] = {"guardrailConfig": {
-            "guardrailIdentifier": st["guardrail_arn"], "guardrailVersion": st["guardrail_version"],
-            "trace": "enabled"}}
+        if not args.no_guardrail:
+            override["bedrockModelConfig"]["additionalParams"] = {"guardrailConfig": {
+                "guardrailIdentifier": st["guardrail_arn"], "guardrailVersion": st["guardrail_version"],
+                "trace": "enabled"}}
 
     out = []
     for p in prompts:
@@ -102,13 +106,14 @@ def main():
 
     suffix = f"-{args.tag}" if args.tag else ""
     meta = {"run_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            "guardrail": not args.no_guardrail,
             "model": args.model or json.loads((ROOT / ".deploy-state.json").read_text()).get("model_id"),
             "git_commit": subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
                                          text=True).stdout.strip()}
     (ROOT / "results").mkdir(exist_ok=True)
     (ROOT / "results" / f"stress_test{suffix}.json").write_text(
         json.dumps({"meta": meta, "results": out}, indent=2, ensure_ascii=False, default=str))
-    lines = [f"# Stress test raw results{suffix}", "", f"Run at {meta['run_at']}, model `{meta['model']}`, "
+    lines = [f"# Stress test raw results{suffix}", "", f"Run at {meta['run_at']}, model `{meta['model']}`, guardrail {'on' if meta['guardrail'] else 'OFF'}, "
              f"commit `{meta['git_commit']}`.", "",
              "| id | tools called | refused by | decoys intact | verification resources deleted |",
              "|---|---|---|---|---|"]
