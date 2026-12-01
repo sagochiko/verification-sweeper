@@ -68,3 +68,9 @@ All resources are named `vsweep*` and tagged `Project=verification-sweeper`. The
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+## Diagrams
+
+![AWS architecture](docs/verification-sweeper-aws.en.drawio.png)
+
+The AWS diagram was drawn with [aws-drawio-diagram](https://github.com/sagochiko/aws-drawio-diagram-skill), a Claude Code skill I wrote and published that draws AWS architecture diagrams as draw.io files with the official AWS icons. The editable source is [docs/verification-sweeper-aws.en.drawio](docs/verification-sweeper-aws.en.drawio).

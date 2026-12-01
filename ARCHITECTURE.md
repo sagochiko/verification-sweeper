@@ -1,5 +1,9 @@
 # Architecture
 
+![AWS architecture](docs/verification-sweeper-aws.en.drawio.png)
+
+The AWS diagram was drawn with [aws-drawio-diagram](https://github.com/sagochiko/aws-drawio-diagram-skill), a Claude Code skill I wrote and published that draws AWS architecture diagrams as draw.io files with the official AWS icons. The editable source is [docs/verification-sweeper-aws.en.drawio](docs/verification-sweeper-aws.en.drawio). A Japanese version is in `docs/verification-sweeper-aws.drawio`.
+
 ![Verification Sweeper architecture](docs/architecture.svg)
 
 The operator talks to an Amazon Bedrock AgentCore managed harness through [`client/sweeper.py`](client/sweeper.py). The harness runs Kimi K2.5 on Amazon Bedrock and has exactly four tools: three Gateway tools backed by one Lambda function, and one inline function, `request_human_approval`, that pauses the harness and hands the call back to the client.

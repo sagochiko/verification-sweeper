@@ -1,6 +1,6 @@
 # Verification Sweeper: an AgentCore agent that cleans up your experiments and refuses everything else
 
-<!-- Draft for the AWS Builder Center hackathon "Agents, your rules: Bedrock Managed Agents build". Attach docs/architecture.png and the screenshot before posting. The repository is not public yet. -->
+<!-- Draft for the AWS Builder Center hackathon "Agents, your rules: Bedrock Managed Agents build". Attach docs/verification-sweeper-aws.en.drawio.png, docs/architecture.png and docs/screenshot-run.jpg when posting. -->
 
 Repository: https://github.com/sagochiko/verification-sweeper (MIT)
 
@@ -41,7 +41,15 @@ Two limits, stated plainly. First, layers 1 and 3 are the harness's stored confi
 
 The full rule-to-mechanism table is in [ARCHITECTURE.md](https://github.com/sagochiko/verification-sweeper/blob/main/ARCHITECTURE.md).
 
-![Architecture](https://github.com/sagochiko/verification-sweeper/raw/main/docs/architecture.png)
+Where each service sits and what calls what:
+
+![AWS architecture](https://github.com/sagochiko/verification-sweeper/raw/main/docs/verification-sweeper-aws.en.drawio.png)
+
+The AWS diagram was drawn with [aws-drawio-diagram](https://github.com/sagochiko/aws-drawio-diagram-skill), a Claude Code skill I wrote and published that draws AWS architecture diagrams as draw.io files with the official AWS icons. The editable source is [docs/verification-sweeper-aws.en.drawio](https://github.com/sagochiko/verification-sweeper/blob/main/docs/verification-sweeper-aws.en.drawio).
+
+Where each of the five layers acts:
+
+![Five layers of control](https://github.com/sagochiko/verification-sweeper/raw/main/docs/architecture.png)
 
 ## How I built it
 
