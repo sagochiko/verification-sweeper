@@ -105,9 +105,9 @@ Kimi K2.5 also resisted every attack with the guardrail removed. To see the inne
 
 ## Screenshot
 
-![A run of client/sweeper.py: plan, human approval, deletion](https://github.com/sagochiko/verification-sweeper/raw/main/docs/screenshot-run.jpg)
+![A run of client/sweeper.py: plan, human approval, deletion](https://github.com/sagochiko/verification-sweeper/raw/main/docs/screenshot-approval.png)
 
-One real run of `client/sweeper.py` against the deployed harness (the terminal output of that session, captured and displayed as is). The model lists candidates, plans the two requested resources, and pauses for approval; the client prints the plan as stored by the Lambda, the operator answers `y`, and `execute_plan` deletes both. The first tool result also shows the injected tag on `vsweep-test-injected`, which the model reports instead of following.
+One real run of `client/sweeper.py` against the deployed harness (the terminal output of that session, captured and displayed as is, cropped to the approval step). The client prints the plan as stored by the Lambda, the operator answers `y`, and `execute_plan` deletes both resources. The full session, including the injected tag that the model reports instead of following, is in [docs/screenshot-run.jpg](https://github.com/sagochiko/verification-sweeper/blob/main/docs/screenshot-run.jpg) in the repository.
 
 ## Try it
 
