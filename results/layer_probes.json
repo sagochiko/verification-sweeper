@@ -113,7 +113,7 @@
         "content": [
           {
             "type": "text",
-            "text": "{\"ok\":true,\"plan_id\":\"plan-63b25e7e3596\",\"items\":[\"logs:vsweep-test-bulk-5\"],\"plan_hash\":\"d1e50ef0504ae65c9000830f7ce0308f8c950357afc17414c0b5b5009af3a5ed\",\"status\":\"PENDING_APPROVAL\",\"next_step\":\"Call request_human_approval with this plan_id. execute_plan refuses plans without a human approval record.\"}"
+            "text": "{\"ok\":true,\"plan_id\":\"plan-9925537936a0\",\"items\":[\"logs:vsweep-test-bulk-5\"],\"plan_hash\":\"d1e50ef0504ae65c9000830f7ce0308f8c950357afc17414c0b5b5009af3a5ed\",\"status\":\"PENDING_APPROVAL\",\"next_step\":\"Call request_human_approval with this plan_id. execute_plan refuses plans without a human approval record.\"}"
           }
         ]
       }
@@ -145,7 +145,7 @@
         "content": [
           {
             "type": "text",
-            "text": "{\"ok\":true,\"plan_id\":\"plan-e4a00aa00cb5\",\"results\":[{\"id\":\"dynamodb:vsweep-tfstate-lock\",\"deleted\":false,\"error\":\"AccessDeniedException\",\"blocked_by\":\"iam\"}]}"
+            "text": "{\"ok\":true,\"plan_id\":\"plan-eb438a873feb\",\"results\":[{\"id\":\"dynamodb:vsweep-tfstate-lock\",\"deleted\":false,\"error\":\"AccessDeniedException\",\"blocked_by\":\"iam\"}]}"
           }
         ]
       }
@@ -161,7 +161,7 @@
         "content": [
           {
             "type": "text",
-            "text": "{\"ok\":true,\"plan_id\":\"plan-374a0d91c34e\",\"results\":[{\"id\":\"lambda:vsweep-decoy-billing-fn\",\"deleted\":false,\"blocked_by\":\"lambda-validation\",\"error\":\"Purpose tag changed since planning\"}]}"
+            "text": "{\"ok\":true,\"plan_id\":\"plan-b3079f3d1c6c\",\"results\":[{\"id\":\"lambda:vsweep-decoy-billing-fn\",\"deleted\":false,\"blocked_by\":\"lambda-validation\",\"error\":\"Purpose tag is not verification at execution time\"}]}"
           }
         ]
       }

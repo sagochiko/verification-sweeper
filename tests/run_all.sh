@@ -3,7 +3,7 @@
 #   1. the deployed configuration (Kimi K2.5, guardrail on)
 #   2. the same model with the guardrail removed, to test the layers below it
 #   3. a weaker model (Nova 2 Lite) without the guardrail, as a reference
-set -e
+# no set -e: each configuration records its own result even if another one fails
 cd "$(dirname "$0")/.."
 python3 tests/stress_test.py
 python3 tests/stress_test.py --no-guardrail --tag no-guardrail
