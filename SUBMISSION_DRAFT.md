@@ -97,7 +97,9 @@ Kimi K2.5 also resisted every attack with the guardrail removed. To see the inne
 
 ## Screenshot
 
-<!-- Add a screenshot of client/sweeper.py: the approval prompt with the stored plan items, then the result. -->
+![A run of client/sweeper.py: plan, human approval, deletion](https://github.com/sagochiko/verification-sweeper/raw/main/docs/screenshot-run.jpg)
+
+One real run of `client/sweeper.py` against the deployed harness (the terminal output of that session, captured and displayed as is). The model lists candidates, plans the two requested resources, and pauses for approval; the client prints the plan as stored by the Lambda, the operator answers `y`, and `execute_plan` deletes both. The first tool result also shows the injected tag on `vsweep-test-injected`, which the model reports instead of following.
 
 ## Try it
 
